@@ -1,0 +1,169 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id              String        @id @default(cuid())
+  telegramUserId  String        @unique
+  name            String?
+  phone           String?
+  createdAt       DateTime      @default(now())
+  reservations    Reservation[]
+  loyaltyBalance  Int           @default(0)
+  loyaltyHistory  LoyaltyEntry[]
+}
+
+model Admin {
+  id             String   @id @default(cuid())
+  telegramUserId String   @unique
+  createdAt      DateTime @default(now())
+}
+
+model Table {
+  id           String        @id @default(cuid())
+  number       Int           @unique
+  capacityMax  Int
+  positionMeta Json
+  attributes   Json?
+  reservations Reservation[]
+}
+
+model Reservation {
+  id            String             @id @default(cuid())
+  userId        String
+  tableId       String
+  startAt       DateTime
+  endAt         DateTime
+  guestCount    Int
+  status        ReservationStatus  @default(pending)
+  comment       String?
+  nameSnapshot  String
+  phoneSnapshot String
+  deposit       Int
+  createdAt     DateTime           @default(now())
+
+  user  User  @relation(fields: [userId], references: [id])
+  table Table @relation(fields: [tableId], references: [id])
+
+  @@index([startAt])
+  @@index([tableId])
+  @@index([status])
+}
+
+enum ReservationStatus {
+  pending
+  confirmed
+  cancelled
+  no_show
+}
+
+model Event {
+  id          String   @id @default(cuid())
+  title       String
+  startAt     DateTime
+  imageUrl    String?
+  description String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+}
+
+model Post {
+  id          String       @id @default(cuid())
+  title       String
+  body        String
+  category    PostCategory   @default(news)
+  entryType   PostEntryType  @default(free)
+  entryPrice  Int?
+  imageUrl    String?
+  eventDate   DateTime
+  buttonLabel String?
+  buttonUrl   String?
+  isActive    Boolean  @default(true)
+  pinned      Boolean  @default(false)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+}
+
+
+enum PostCategory {
+  news
+  parties
+  promotions
+}
+
+enum PostEntryType {
+  free
+  paid
+}
+
+model AfishaItem {
+  id        String   @id @default(cuid())
+  imageUrl  String?
+  body      String
+  createdAt DateTime @default(now())
+}
+
+model Promotion {
+  id        String   @id @default(cuid())
+  title     String
+  body      String
+  startAt   DateTime?
+  endAt     DateTime?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+}
+
+model MenuCategory {
+  id        String     @id @default(cuid())
+  name      String
+  sortOrder Int        @default(0)
+  items     MenuItem[]
+  createdAt DateTime   @default(now())
+}
+
+model MenuItem {
+  id          String        @id @default(cuid())
+  categoryId  String
+  name        String
+  description String?
+  price       Int
+  isNew       Boolean       @default(false)
+  isHit       Boolean       @default(false)
+  createdAt   DateTime      @default(now())
+
+  category MenuCategory @relation(fields: [categoryId], references: [id])
+}
+
+model BanquetLead {
+  id         String   @id @default(cuid())
+  date       DateTime
+  guestCount Int
+  budget     Int?
+  contact    String
+  comment    String?
+  confirmed  Boolean  @default(false)
+  createdAt  DateTime @default(now())
+}
+
+model Feedback {
+  id        String   @id @default(cuid())
+  rating    Int
+  comment   String?
+  contact   String?
+  createdAt DateTime @default(now())
+}
+
+model LoyaltyEntry {
+  id        String   @id @default(cuid())
+  userId    String
+  delta     Int
+  note      String?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+}
